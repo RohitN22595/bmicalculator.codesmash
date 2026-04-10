@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- ============================================================
+       META TAGS — Tell the browser about our page
+  ============================================================ -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="A beginner-friendly BMI Calculator with visual gauge and unit toggle." />
+  <title>BMI Calculator</title>
+
+  <!-- Google Fonts — beautiful typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    /* ============================================================
+       === VARIABLES ===
+       CSS custom properties act like named constants.
+       Change a value here and it updates everywhere it's used.
+    ============================================================ */
+    :root {
+      /* Brand / neutral colors */
+      --color-bg:        #0f1117;
+      --color-card:      #1a1d27;
+      --color-card-2:    #20243a;
+      --color-border:    #2e3250;
+      --color-text:      #e8eaf6;
+      --color-muted:     #7b82b0;
+      --color-white:     #ffffff;
+
+      /* Category accent colors */
+      --color-under:   #4fc3f7;   /* Underweight  → sky blue  */
+      --color-normal:  #66bb6a;   /* Normal       → green     */
+      --color-over:    #ffa726;   /* Overweight   → amber     */
+      --color-obese:   #ef5350;   /* Obese        → red       */
+
+      /* Active tint — updated by JS */
+      --tint-color: rgba(79, 195, 247, 0.08);
+
+      /* Layout */
+      --radius-card:  20px;
+      --radius-btn:   12px;
+      --shadow-card:  0 8px 40px rgba(0, 0, 0, 0.5);
+      --transition:   0.45s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ============================================================
+       === RESET & BASE ===
+       Remove default browser spacing so we start clean.
+    ============================================================ */
+    *, *::before, *::after {
+      box-sizing: border-box;     /* padding/border included in width */
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-family: 'Inter', sans-serif;
+      font-size: 16px;
+      scroll-behavior: smooth;
+    }
+
+    /* ============================================================
+       === BODY / BACKGROUND TINT FILTER ===
+       The body background color smoothly transitions depending on
+       the BMI category. Done via CSS custom property + transition.
+    ============================================================ */
+    body {
+      background-color: var(--color-bg);
+      /* Overlay a subtle category tint on top of the base dark bg */
+      background-image: radial-gradient(
+        ellipse at 50% 0%,
+        var(--tint-color) 0%,
+        transparent 65%
+      );
+      color: var(--color-text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px 48px;
+      /* Smooth color transition when BMI category changes */
+      transition: background-image var(--transition);
+    }
+
+    /* ============================================================
+       === HEADER ===
+    ============================================================ */
+    header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    header h1 {
+      font-size: clamp(1.8rem, 5vw, 2.8rem);
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      /* Gradient text on the title */
+      background: linear-gradient(135deg, #a78bfa, #60a5fa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      margin-top: 8px;
+      font-size: 0.95rem;
+      color: var(--color-muted);
+      font-weight: 400;
+    }
+
+    /* ============================================================
+       === MAIN CARD ===
+    ============================================================ */
+    .card {
+      background: var(--color-card);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      width: 100%;
+      max-width: 480px;
+      padding: 36px 32px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Decorative glow blob behind the card */
+    .card::before {
+      content: '';
+      position: absolute;
+      top: -60px;
+      right: -60px;
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(120, 100, 255, 0.15), transparent 70%);
+      pointer-events: none;
+    }
+
+    /* ============================================================
+       === UNIT TOGGLE ===
+       Two-button pill switch to choose Metric vs Imperial units.
+    ============================================================ */
+    .toggle-wrap {
+      display: flex;
+      background: var(--color-card-2);
+      border: 1px solid var(--color-border);
+      border-radius: 50px;
+      padding: 4px;
+      margin-bottom: 28px;
+    }
+
+    .toggle-btn {
+      flex: 1;
+      padding: 10px 0;
+      border: none;
+      background: transparent;
+      color: var(--color-muted);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: background var(--transition), color var(--transition);
+    }
+
+    /* The "active" toggle pill fills with a gradient */
+    .toggle-btn.active {
+      background: linear-gradient(135deg, #7c6bff, #4e9eff);
+      color: var(--color-white);
+    }
+
+    /* ============================================================
+       === FORM LABELS & INPUTS ===
+    ============================================================ */
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--color-muted);
+      margin-bottom: 8px;
+    }
+
+    /* Row used for ft + in side by side */
+    .input-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .input-row .form-group {
+      flex: 1;
+      margin-bottom: 0;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 13px 16px;
+      background: var(--color-card-2);
+      border: 1.5px solid var(--color-border);
+      border-radius: var(--radius-btn);
+      color: var(--color-text);
+      font-family: 'Inter', sans-serif;
+      font-size: 1rem;
+      font-weight: 500;
+      outline: none;
+      transition: border-color 0.25s, box-shadow 0.25s;
+      /* Remove spinner arrows */
+      -moz-appearance: textfield;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+    }
+
+    /* Glow ring on focus */
+    input[type="number"]:focus {
+      border-color: #7c6bff;
+      box-shadow: 0 0 0 3px rgba(124, 107, 255, 0.2);
+    }
+
+    /* ============================================================
+       === CALCULATE BUTTON ===
+    ============================================================ */
+    .calc-btn {
+      width: 100%;
+      padding: 15px;
+      margin-top: 8px;
+      border: none;
+      border-radius: var(--radius-btn);
+      background: linear-gradient(135deg, #7c6bff, #4e9eff);
+      color: var(--color-white);
+      font-family: 'Inter', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.15s, box-shadow 0.25s, opacity 0.25s;
+    }
+
+    .calc-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(124, 107, 255, 0.45);
+    }
+
+    .calc-btn:active {
+      transform: translateY(0);
+      opacity: 0.85;
+    }
+
+    /* Shimmer sweep animation on the button */
+    .calc-btn::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -75%;
+      width: 50%;
+      height: 100%;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.18),
+        transparent
+      );
+      transform: skewX(-20deg);
+      transition: left 0.55s;
+    }
+
+    .calc-btn:hover::after {
+      left: 130%;
+    }
+
+    /* ============================================================
+       === RESULT SECTION ===
+       Hidden by default; shown after calculation.
+    ============================================================ */
+    .result-section {
+      margin-top: 28px;
+      opacity: 0;
+      transform: translateY(12px);
+      /* Use pointer-events:none when hidden so it can't be clicked */
+      pointer-events: none;
+      transition: opacity var(--transition), transform var(--transition);
+    }
+
+    /* Class toggled by JS to reveal the result */
+    .result-section.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    /* Thin divider line */
+    .divider {
+      height: 1px;
+      background: var(--color-border);
+      margin-bottom: 24px;
+    }
+
+    /* Large BMI number + category badge row */
+    .result-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .bmi-value-wrap {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .bmi-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--color-muted);
+      margin-bottom: 4px;
+    }
+
+    /* The big BMI number */
+    #bmi-display {
+      font-size: clamp(2.5rem, 8vw, 3.6rem);
+      font-weight: 800;
+      line-height: 1;
+      /* Color is set dynamically by JS */
+      transition: color var(--transition);
+    }
+
+    /* Category badge pill */
+    #category-badge {
+      padding: 8px 18px;
+      border-radius: 50px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      /* Background & color set dynamically by JS */
+      transition: background var(--transition), color var(--transition);
+    }
+
+    /* ============================================================
+       === BMI SCALE BAR ===
+       A horizontal gradient bar with a moving marker arrow.
+    ============================================================ */
+    .scale-wrap {
+      margin-bottom: 12px;
+    }
+
+    .scale-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--color-muted);
+      margin-bottom: 8px;
+    }
+
+    /* The colorful track */
+    .scale-bar {
+      height: 12px;
+      border-radius: 10px;
+      background: linear-gradient(
+        to right,
+        var(--color-under)   0%,
+        var(--color-under)  25%,
+        var(--color-normal) 25%,
+        var(--color-normal) 50%,
+        var(--color-over)   50%,
+        var(--color-over)   70%,
+        var(--color-obese)  70%,
+        var(--color-obese) 100%
+      );
+      position: relative;
+      margin-bottom: 6px;
+    }
+
+    /* The little triangle marker that slides along */
+    .scale-marker {
+      position: absolute;
+      top: -6px;
+      /* left: is set by JS as a percentage */
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 7px solid transparent;
+      border-right: 7px solid transparent;
+      border-top: 10px solid var(--color-white);
+      /* filter creates a subtle shadow on the triangle */
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+      transition: left var(--transition);
+    }
+
+    /* Category range labels below the bar */
+    .scale-categories {
+      display: flex;
+      font-size: 0.7rem;
+      color: var(--color-muted);
+      margin-top: 4px;
+    }
+
+    .scale-categories span {
+      flex: 1;
+      text-align: center;
+    }
+
+    /* ============================================================
+       === HEALTH INFO BOX ===
+       Short message below the gauge.
+    ============================================================ */
+    .health-msg {
+      margin-top: 18px;
+      padding: 14px 18px;
+      background: var(--color-card-2);
+      border-left: 4px solid #7c6bff;  /* updated by JS */
+      border-radius: 10px;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      color: var(--color-muted);
+      transition: border-color var(--transition);
+    }
+
+    /* ============================================================
+       === FOOTER ===
+    ============================================================ */
+    footer {
+      margin-top: 28px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--color-muted);
+    }
+
+    /* ============================================================
+       === MOBILE RESPONSIVE ===
+       Compact the card padding on small screens.
+    ============================================================ */
+    @media (max-width: 520px) {
+      .card {
+        padding: 28px 22px;
+      }
+
+      .result-main {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ============================================================
+       HEADER
+  ============================================================ -->
+  <header>
+    <h1>⚖️ BMI Calculator</h1>
+    <p>Know your Body Mass Index in seconds</p>
+  </header>
+
+  <!-- ============================================================
+       MAIN CARD  — all inputs + results live here
+  ============================================================ -->
+  <main class="card" role="main">
+
+    <!-- === UNIT TOGGLE === -->
+    <div class="toggle-wrap" role="group" aria-label="Unit system selector">
+      <!-- active class is toggled by JS -->
+      <button id="btn-metric"   class="toggle-btn active" onclick="switchUnit('metric')">
+        Metric (kg / cm)
+      </button>
+      <button id="btn-imperial" class="toggle-btn"        onclick="switchUnit('imperial')">
+        Imperial (lbs / ft)
+      </button>
+    </div>
+
+    <!-- === METRIC INPUTS (shown by default) === -->
+    <div id="metric-inputs">
+
+      <!-- Weight -->
+      <div class="form-group">
+        <label for="weight-kg">Weight (kg)</label>
+        <input
+          type="number"
+          id="weight-kg"
+          placeholder="e.g. 70"
+          min="1"
+          max="500"
+          aria-label="Weight in kilograms"
+        />
+      </div>
+
+      <!-- Height -->
+      <div class="form-group">
+        <label for="height-cm">Height (cm)</label>
+        <input
+          type="number"
+          id="height-cm"
+          placeholder="e.g. 175"
+          min="50"
+          max="300"
+          aria-label="Height in centimetres"
+        />
+      </div>
+
+    </div><!-- /metric-inputs -->
+
+    <!-- === IMPERIAL INPUTS (hidden by default) === -->
+    <div id="imperial-inputs" style="display:none;">
+
+      <!-- Weight in pounds -->
+      <div class="form-group">
+        <label for="weight-lbs">Weight (lbs)</label>
+        <input
+          type="number"
+          id="weight-lbs"
+          placeholder="e.g. 154"
+          min="1"
+          max="1100"
+          aria-label="Weight in pounds"
+        />
+      </div>
+
+      <!-- Height split into feet + inches side by side -->
+      <div class="input-row">
+        <div class="form-group">
+          <label for="height-ft">Height (ft)</label>
+          <input
+            type="number"
+            id="height-ft"
+            placeholder="e.g. 5"
+            min="1"
+            max="9"
+            aria-label="Height feet"
+          />
+        </div>
+        <div class="form-group">
+          <label for="height-in">Inches</label>
+          <input
+            type="number"
+            id="height-in"
+            placeholder="e.g. 9"
+            min="0"
+            max="11"
+            aria-label="Height inches"
+          />
+        </div>
+      </div>
+
+    </div><!-- /imperial-inputs -->
+
+    <!-- === CALCULATE BUTTON === -->
+    <button class="calc-btn" id="calc-btn" onclick="calculateBMI()" aria-label="Calculate BMI">
+      Calculate BMI
+    </button>
+
+    <!-- ============================================================
+         RESULT SECTION
+         Hidden until calculateBMI() is called.
+    ============================================================ -->
+    <section class="result-section" id="result-box" aria-live="polite">
+
+      <div class="divider"></div>
+
+      <!-- BMI number + category badge -->
+      <div class="result-main">
+        <div class="bmi-value-wrap">
+          <span class="bmi-label">Your BMI</span>
+          <span id="bmi-display">—</span>
+        </div>
+        <span id="category-badge">—</span>
+      </div>
+
+      <!-- Visual scale bar -->
+      <div class="scale-wrap">
+        <div class="scale-labels">
+          <span>10</span>
+          <span>18.5</span>
+          <span>25</span>
+          <span>30</span>
+          <span>40+</span>
+        </div>
+
+        <!-- Gradient colour bar with sliding marker -->
+        <div class="scale-bar" id="scale-bar">
+          <div class="scale-marker" id="scale-marker"></div>
+        </div>
+
+        <!-- Text labels below the bar -->
+        <div class="scale-categories">
+          <span>Under</span>
+          <span>Normal</span>
+          <span>Over</span>
+          <span>Obese</span>
+        </div>
+      </div>
+
+      <!-- Short health tip message -->
+      <div class="health-msg" id="health-msg"></div>
+
+    </section><!-- /result-box -->
+
+  </main><!-- /card -->
+
+  <!-- ============================================================
+       FOOTER
+  ============================================================ -->
+  <footer>
+    <p>BMI is a screening tool — consult a healthcare professional for medical advice.</p>
+  </footer>
+
+
+  <script>
+    /* ============================================================
+       === VARIABLES ===
+       All configuration values in one place.
+       Changing these updates the whole program automatically.
+    ============================================================ */
+
+    // Which unit system is currently selected
+    let currentUnit = 'metric';
+
+    // BMI thresholds (standard WHO values)
+    const BMI_THRESHOLDS = {
+      underweight: 18.5,
+      normal:      25.0,
+      overweight:  30.0
+      // anything above 30 is Obese
+    };
+
+    // The BMI range shown on the scale bar
+    // (we cap visual display at 10 – 40 for clarity)
+    const SCALE_MIN = 10;
+    const SCALE_MAX = 40;
+
+    /*
+      Category definitions:
+        label     — text shown in the badge
+        color     — accent color for number & badge
+        tint      — rgba overlay on the page background
+        borderClr — left-border color on the health message box
+        msg       — short health tip
+    */
+    const CATEGORIES = {
+      underweight: {
+        label:     'Underweight',
+        color:     '#4fc3f7',
+        tint:      'rgba(79, 195, 247, 0.10)',
+        borderClr: '#4fc3f7',
+        msg:       '🔵 You may be underweight. Consider a balanced diet rich in proteins and healthy fats, and speak with a nutritionist.'
+      },
+      normal: {
+        label:     'Normal Weight',
+        color:     '#66bb6a',
+        tint:      'rgba(102, 187, 106, 0.10)',
+        borderClr: '#66bb6a',
+        msg:       '✅ Great work! Your BMI is in the healthy range. Keep it up with regular exercise and a balanced diet.'
+      },
+      overweight: {
+        label:     'Overweight',
+        color:     '#ffa726',
+        tint:      'rgba(255, 167, 38, 0.10)',
+        borderClr: '#ffa726',
+        msg:       '🟡 You are slightly overweight. Moderate aerobic exercise and mindful eating can help you reach a healthy range.'
+      },
+      obese: {
+        label:     'Obese',
+        color:     '#ef5350',
+        tint:      'rgba(239, 83, 80, 0.10)',
+        borderClr: '#ef5350',
+        msg:       '🔴 Your BMI indicates obesity. Please consult a healthcare professional for a personalised health plan.'
+      }
+    };
+
+
+    /* ============================================================
+       === CALCULATOR LOGIC ===
+       Pure functions that calculate BMI from user inputs.
+    ============================================================ */
+
+    /**
+     * switchUnit(unit)
+     * Swaps the visible input fields and toggles the pill buttons.
+     * Called when the user clicks Metric or Imperial.
+     */
+    function switchUnit(unit) {
+      currentUnit = unit;
+
+      // Show the correct input group
+      document.getElementById('metric-inputs').style.display   = (unit === 'metric')   ? 'block' : 'none';
+      document.getElementById('imperial-inputs').style.display = (unit === 'imperial') ? 'block' : 'none';
+
+      // Update pill button styles
+      document.getElementById('btn-metric').classList.toggle('active',   unit === 'metric');
+      document.getElementById('btn-imperial').classList.toggle('active', unit === 'imperial');
+
+      // Hide old result when switching units
+      hideResult();
+    }
+
+    /**
+     * getMetricBMI()
+     * Reads kg + cm inputs, converts to metres, returns BMI.
+     * BMI formula: weight(kg) / height(m)²
+     */
+    function getMetricBMI() {
+      const weightKg = parseFloat(document.getElementById('weight-kg').value);
+      const heightCm = parseFloat(document.getElementById('height-cm').value);
+
+      // parseFloat on an empty field returns NaN — we check for that
+      if (isNaN(weightKg) || isNaN(heightCm) || weightKg <= 0 || heightCm <= 0) {
+        return null;   // signal that input is invalid
+      }
+
+      const heightM = heightCm / 100;          // centimetres → metres
+      return weightKg / (heightM * heightM);    // BMI formula
+    }
+
+    /**
+     * getImperialBMI()
+     * Reads lbs + ft + in inputs, converts to metric internally,
+     * then applies the standard formula.
+     */
+    function getImperialBMI() {
+      const weightLbs = parseFloat(document.getElementById('weight-lbs').value);
+      const heightFt  = parseFloat(document.getElementById('height-ft').value)  || 0;
+      const heightIn  = parseFloat(document.getElementById('height-in').value)  || 0;
+
+      if (isNaN(weightLbs) || weightLbs <= 0 || (heightFt <= 0 && heightIn <= 0)) {
+        return null;
+      }
+
+      // Convert imperial → metric
+      const totalInches = (heightFt * 12) + heightIn;   // all in inches
+      const heightM     = totalInches * 0.0254;          // inches → metres
+      const weightKg    = weightLbs  * 0.453592;         // pounds → kg
+
+      return weightKg / (heightM * heightM);
+    }
+
+    /**
+     * getBMICategory(bmi)
+     * Returns the category key string based on WHO thresholds.
+     */
+    function getBMICategory(bmi) {
+      if (bmi < BMI_THRESHOLDS.underweight) return 'underweight';
+      if (bmi < BMI_THRESHOLDS.normal)      return 'normal';
+      if (bmi < BMI_THRESHOLDS.overweight)  return 'overweight';
+      return 'obese';
+    }
+
+    /**
+     * bmiToPercent(bmi)
+     * Maps a BMI value to a position (0–100%) on the visual scale bar.
+     * Our scale runs from SCALE_MIN (10) to SCALE_MAX (40).
+     */
+    function bmiToPercent(bmi) {
+      // Clamp so the marker doesn't fly off the edge
+      const clamped = Math.max(SCALE_MIN, Math.min(SCALE_MAX, bmi));
+      return ((clamped - SCALE_MIN) / (SCALE_MAX - SCALE_MIN)) * 100;
+    }
+
+    /**
+     * calculateBMI()
+     * Main entry point called by the Calculate button.
+     * Reads inputs → computes BMI → calls updateUI().
+     */
+    function calculateBMI() {
+      // Pick the right calculation based on current unit mode
+      const bmi = (currentUnit === 'metric') ? getMetricBMI() : getImperialBMI();
+
+      if (bmi === null) {
+        // Invalid inputs — shake the button and alert
+        shakButton();
+        alert('Please enter valid values in all fields.');
+        return;
+      }
+
+      // Round to one decimal place for display
+      const bmiRounded = Math.round(bmi * 10) / 10;
+      const category   = getBMICategory(bmiRounded);
+
+      updateUI(bmiRounded, category);
+    }
+
+
+    /* ============================================================
+       === UI UPDATE ===
+       Functions that touch the DOM to reflect calculation results.
+    ============================================================ */
+
+    /**
+     * updateUI(bmi, categoryKey)
+     * Updates every visual element on the page:
+     *   - BMI number display
+     *   - Category badge
+     *   - Scale bar marker position
+     *   - Body background tint
+     *   - Health message
+     */
+    function updateUI(bmi, categoryKey) {
+      const cat = CATEGORIES[categoryKey];  // get the category config object
+
+      // --- 1. Big BMI number ---
+      const bmiDisplay = document.getElementById('bmi-display');
+      bmiDisplay.textContent = bmi;
+      bmiDisplay.style.color = cat.color;
+
+      // --- 2. Category badge ---
+      const badge = document.getElementById('category-badge');
+      badge.textContent        = cat.label;
+      badge.style.background   = cat.color + '22'; // hex + 22 = ~13% opacity
+      badge.style.color        = cat.color;
+      badge.style.border       = `1.5px solid ${cat.color}55`;
+
+      // --- 3. Scale bar marker ---
+      const percent = bmiToPercent(bmi);
+      document.getElementById('scale-marker').style.left = percent + '%';
+
+      // --- 4. Background tint on <body> ---
+      // We update the CSS custom property; the CSS transition handles animation
+      document.body.style.setProperty('--tint-color', cat.tint);
+
+      // --- 5. Health message ---
+      const healthMsg = document.getElementById('health-msg');
+      healthMsg.textContent           = cat.msg;
+      healthMsg.style.borderLeftColor = cat.borderClr;
+
+      // --- 6. Show the result section (fade in via CSS) ---
+      showResult();
+    }
+
+    /**
+     * showResult()
+     * Adds the "visible" class which triggers the CSS fade+slide animation.
+     */
+    function showResult() {
+      document.getElementById('result-box').classList.add('visible');
+    }
+
+    /**
+     * hideResult()
+     * Removes the "visible" class, hiding the result section.
+     */
+    function hideResult() {
+      document.getElementById('result-box').classList.remove('visible');
+    }
+
+    /**
+     * shakButton()
+     * A quick CSS shake animation on the button to hint invalid input.
+     */
+    function shakButton() {
+      const btn = document.getElementById('calc-btn');
+      // Inline keyframe via Web Animations API
+      btn.animate(
+        [
+          { transform: 'translateX(0)' },
+          { transform: 'translateX(-8px)' },
+          { transform: 'translateX(8px)' },
+          { transform: 'translateX(-6px)' },
+          { transform: 'translateX(6px)' },
+          { transform: 'translateX(0)' }
+        ],
+        { duration: 380, easing: 'ease-in-out' }
+      );
+    }
+
+    /* ============================================================
+       === KEYBOARD SUPPORT ===
+       Allow pressing Enter in any input field to trigger calculate.
+    ============================================================ */
+    document.querySelectorAll('input[type="number"]').forEach(function(input) {
+      input.addEventListener('keydown', function(event) {
+        if (event.key === 'Enter') {
+          calculateBMI();
+        }
+      });
+    });
+
+  </script>
+</body>
+</html>
